@@ -16,9 +16,13 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+import tempfile
+
+from . import stt as stt_module
 from .agents import public_agents
 from .assistant import Orchestrator
 from .config import Config
+from .system import read_state
 
 WEB_DIR = Path(__file__).parent / "web"
 MAX_BODY_BYTES = 4096
@@ -87,11 +91,33 @@ class UIRequestHandler(BaseHTTPRequestHandler):
             return self._serve_static("app.js", "text/javascript; charset=utf-8")
         if path == "/api/agents":
             return self._send_json(200, public_agents())
+        if path == "/api/system":
+            try:
+                state = read_state()
+            except Exception as exc:  # pragma: no cover - defensive
+                return self._send_json(500, {"error": str(exc)})
+            return self._send_json(
+                200,
+                {
+                    "cpu": state.cpu_percent,
+                    "memory": state.memory_percent,
+                    "disk_free": state.disk_free_percent,
+                    "battery": state.battery_percent,
+                    "charging": state.battery_charging,
+                    "disk_path": state.disk_path,
+                    "error": state.error,
+                    "ts": time.time(),
+                },
+            )
+        if path == "/api/stats":
+            return self._send_json(200, self.server.stats)
         if path == "/api/audit":
             limit = min(int(parse_qs(parsed.query).get("limit", ["50"])[0]), 500)
             return self._send_json(200, _read_audit(limit))
         if path == "/api/ask":
             return self._handle_ask()
+        if path == "/api/transcribe":
+            return self._handle_transcribe()
         self._send_json(404, {"error": "not found"})
 
     def _serve_static(self, filename: str, content_type: str) -> None:
@@ -117,6 +143,8 @@ class UIRequestHandler(BaseHTTPRequestHandler):
         except Exception as exc:  # pragma: no cover - defensive boundary
             return self._send_json(500, {"error": f"request failed: {exc}"})
         elapsed = round((time.perf_counter() - started) * 1000)
+        self.server.stats["requests"] = self.server.stats.get("requests", 0) + 1
+        self.server.stats["total_ms"] = self.server.stats.get("total_ms", 0) + elapsed
         return self._send_json(
             200,
             {
@@ -136,9 +164,39 @@ class UIRequestHandler(BaseHTTPRequestHandler):
         self._route()
 
     def do_POST(self) -> None:  # noqa: N802
-        if urlparse(self.path).path != "/api/ask":
-            return self._send_json(404, {"error": "not found"})
-        self._handle_ask()
+        path = urlparse(self.path).path
+        if path == "/api/ask":
+            self._handle_ask()
+        elif path == "/api/transcribe":
+            self._handle_transcribe()
+        else:
+            self._send_json(404, {"error": "not found"})
+
+    def _handle_transcribe(self) -> None:
+        length = int(self.headers.get("Content-Length") or 0)
+        if length <= 0 or length > 25 * 1024 * 1024:
+            return self._send_json(400, {"error": "invalid audio payload"})
+        content_type = self.headers.get("Content-Type", "")
+        suffix = ".webm" if "webm" in content_type else ".wav"
+        try:
+            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as handle:
+                handle.write(self.rfile.read(length))
+                path = handle.name
+        except OSError as exc:
+            return self._send_json(500, {"error": f"could not stage audio: {exc}"})
+        started = time.perf_counter()
+        try:
+            text = stt_module.transcribe(path)
+        except RuntimeError as exc:
+            return self._send_json(503, {"error": str(exc)})
+        except Exception as exc:  # pragma: no cover - defensive
+            return self._send_json(500, {"error": f"transcription failed: {exc}"})
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+        return self._send_json(200, {"text": text, "elapsed_ms": round((time.perf_counter() - started) * 1000)})
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         # Keep the console quiet; the audit log is the durable record.
@@ -152,6 +210,7 @@ def create_server(
 ) -> ThreadingHTTPServer:
     server = ThreadingHTTPServer((host, port), UIRequestHandler)
     server.app = orchestrator or Orchestrator(Config())
+    server.stats = {"requests": 0, "total_ms": 0}
     server.daemon_threads = True
     return server
 
