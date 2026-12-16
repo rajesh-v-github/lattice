@@ -436,7 +436,10 @@
             headers: { "Content-Type": blob.type || "audio/webm" },
             body: blob,
           });
-          if (!response.ok) throw new Error(`${response.status}`);
+          if (!response.ok) {
+            const detail = (await response.text()).trim();
+            throw new Error(detail ? `${response.status} — ${detail.slice(0, 180)}` : `${response.status}`);
+          }
           const payload = await response.json();
           prompt.value = payload.text || "";
           autoGrow();
