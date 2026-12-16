@@ -10,6 +10,7 @@ import unittest
 from jarvis.__main__ import main
 
 HAS_AUDIO_STACK = importlib.util.find_spec("sounddevice") is not None
+HAS_PSUTIL = importlib.util.find_spec("psutil") is not None
 
 
 class CliTests(unittest.TestCase):
@@ -21,8 +22,10 @@ class CliTests(unittest.TestCase):
 
     def test_doctor_subcommand(self) -> None:
         code, output = self.run_main(["doctor"])
-        self.assertEqual(code, 0)
         self.assertIn("Jarvis environment check", output)
+        # doctor exits 1 only when psutil — the single required package — is
+        # absent; optional pieces (voice, astrology, footage) never fail it.
+        self.assertEqual(code, 0 if HAS_PSUTIL else 1)
 
     @unittest.skipIf(HAS_AUDIO_STACK, "audio stack installed; listen would run for real")
     def test_listen_alone_is_subcommand(self) -> None:
