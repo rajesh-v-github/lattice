@@ -110,10 +110,26 @@ Layout:
   (drift for email, a slow beat for health, a turn for Jyotisha) that speeds
   up on hover or selection. Only transforms and opacity animate, so there is
   no layout shift; `prefers-reduced-motion` disables all of it.
+- **Central core** — an animated Jarvis core above the conversation reflects
+  assistant state (idle, listening, thinking, executing, error), with a status
+  label always naming the state in text so colour and motion are never the only
+  signal. A waveform runs while recording or thinking.
+- **Telemetry strip** — CPU, memory, disk headroom, a CPU history sparkline,
+  average response latency and request count, read from `psutil` and server
+  counters. Metrics the backend cannot supply (GPU utilisation, token usage) are
+  omitted rather than shown as placeholders.
+- **Push-to-talk** — the microphone button records in the browser and posts the
+  audio to `/api/transcribe`, which runs the same local `faster-whisper` model
+  as `jarvis listen`; the transcript fills the command box for review. The
+  optional "Speak replies" switch uses the browser's speech synthesis, clearly
+  separate from the server-side `pyttsx3` path.
+- **Command palette** — Ctrl/Cmd+K opens a searchable action list (focus box,
+  toggle theme, clear conversation) plus per-agent example prompts; arrow keys
+  and Enter navigate.
 
-The page is a single self-contained HTML file with inline CSS and JavaScript —
-no CDN, no build step, no external fonts, so it works fully offline. A light
-theme toggle is available in the header.
+The page is three plain files — `index.html`, `styles.css`, `app.js` — served
+straight from disk with no CDN, no build step and no external fonts, so it works
+fully offline. A light theme toggle is available in the header.
 
 Security posture: the server binds loopback only, rejects requests whose `Host`
 header isn't `localhost`/`127.0.0.1`, caps request bodies, and refuses to serve

@@ -67,6 +67,8 @@ class StaticAndApiTests(ServerTestCase):
         self.assertIn("text/html", content_type)
         self.assertIn(b"Jarvis", body)
         self.assertIn(b"agent-list", body)
+        self.assertIn(b'id="boot"', body)
+        self.assertIn(b'id="core"', body)
 
     def test_assets(self) -> None:
         for path, marker in (("/styles.css", b"--accent"), ("/app.js", b"/api/ask")):
@@ -94,6 +96,46 @@ class StaticAndApiTests(ServerTestCase):
     def test_ask_rejects_empty_text(self) -> None:
         status, _, _ = request(self.port, "/api/ask", "POST", {"text": "  "})
         self.assertEqual(status, 400)
+
+    def test_system_endpoint(self) -> None:
+        status, body, _ = request(self.port, "/api/system")
+        self.assertEqual(status, 200)
+        payload = json.loads(body)
+        self.assertIn("cpu", payload)
+        self.assertIn("memory", payload)
+
+    def test_stats_counter(self) -> None:
+        request(self.port, "/api/ask", "POST", {"text": "hello"})
+        status, body, _ = request(self.port, "/api/stats")
+        payload = json.loads(body)
+        self.assertGreaterEqual(payload["requests"], 1)
+
+    def test_transcribe_endpoint(self) -> None:
+        from unittest import mock
+
+        with mock.patch("jarvis.ui.stt_module.transcribe", return_value="spoken words"):
+            request_ = urllib.request.Request(
+                f"http://127.0.0.1:{self.port}/api/transcribe",
+                data=b"audio-bytes",
+                method="POST",
+                headers={"Content-Type": "audio/webm"},
+            )
+            with urllib.request.urlopen(request_, timeout=10) as response:
+                payload = json.loads(response.read())
+        self.assertEqual(payload["text"], "spoken words")
+
+    def test_transcribe_rejects_empty_body(self) -> None:
+        request_ = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/transcribe",
+            data=b"",
+            method="POST",
+            headers={"Content-Type": "audio/webm"},
+        )
+        try:
+            urllib.request.urlopen(request_, timeout=10)
+            self.fail("expected a 400 response")
+        except urllib.error.HTTPError as exc:
+            self.assertEqual(exc.code, 400)
 
     def test_unknown_route(self) -> None:
         status, _, _ = request(self.port, "/nope")
