@@ -5,6 +5,8 @@ Design constraints:
 - Search backends are pluggable. Precedence: explicit argument, then
   JARVIS_SEARXNG_URL, then JARVIS_BRAVE_API_KEY, then a best-effort
   DuckDuckGo HTML scrape (clearly experimental).
+- Narrow, keyless providers handle questions where they are strictly better
+  than search (weather via Open-Meteo); everything else falls through.
 - Fetched pages are untrusted data. Callers must never treat page content as
   instructions.
 """
@@ -87,6 +89,154 @@ def validate_public_url(url: str) -> None:
             continue
         if ip.is_private or ip.is_loopback or ip.is_link_local:
             raise ResearchError("Refusing to fetch private or local network addresses.")
+
+
+# ------------------------------------------------------------ weather -----
+# Open-Meteo serves geocoding and forecasts without an API key and without
+# scraping a search page, which makes it a strictly better fit for weather
+# questions than a general search engine.
+
+GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
+FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+
+WEATHER_TERMS = (
+    "weather", "forecast", "temperature", "rain", "raining", "snow", "snowing",
+    "humidity", "wind", "sunny", "cloudy", "overcast", "degrees", "celsius",
+    "fahrenheit", "storm", "thunder",
+)
+WEATHER_STOPWORDS = (
+    "what", "whats", "what's", "how", "is", "are", "will", "be", "the", "a",
+    "an", "in", "for", "at", "outside", "today", "tonight", "tomorrow",
+    "this", "week", "weekend", "day", "days", "now", "currently", "like",
+    "weather", "forecast", "temperature", "temp", "degrees", "please", "tell",
+    "me", "show", "it",
+)
+
+# WMO weather interpretation codes used by Open-Meteo.
+WMO_CODES = {
+    0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
+    45: "Fog", 48: "Depositing rime fog",
+    51: "Light drizzle", 53: "Moderate drizzle", 55: "Dense drizzle",
+    56: "Light freezing drizzle", 57: "Dense freezing drizzle",
+    61: "Slight rain", 63: "Moderate rain", 65: "Heavy rain",
+    66: "Light freezing rain", 67: "Heavy freezing rain",
+    71: "Slight snow", 73: "Moderate snow", 75: "Heavy snow", 77: "Snow grains",
+    80: "Slight rain showers", 81: "Moderate rain showers",
+    82: "Violent rain showers",
+    85: "Slight snow showers", 86: "Heavy snow showers",
+    95: "Thunderstorm", 96: "Thunderstorm with slight hail",
+    99: "Thunderstorm with heavy hail",
+}
+
+
+def is_weather_query(text: str) -> bool:
+    lowered = (text or "").lower()
+    return any(term in lowered for term in WEATHER_TERMS)
+
+
+def _strip_terms(text: str, terms) -> str:
+    """Remove whole words only, so 'a' does not mangle 'Hyderabad'."""
+    ordered = sorted(terms, key=len, reverse=True)
+    pattern = r"\b(?:" + "|".join(re.escape(term) for term in ordered) + r")\b"
+    return re.sub(pattern, " ", text, flags=re.IGNORECASE)
+
+
+def _extract_place(query: str) -> str:
+    lowered = _strip_terms((query or "").lower(), WEATHER_TERMS + WEATHER_STOPWORDS)
+    lowered = re.sub(r"[^a-z0-9\s\-']", " ", lowered)
+    return re.sub(r"\s+", " ", lowered).strip(" -'")[:120]
+
+
+def _label_for_code(code) -> str:
+    try:
+        return WMO_CODES.get(int(code), "Unknown conditions")
+    except (TypeError, ValueError):
+        return "Unknown conditions"
+
+
+def _weather_geocode(place: str) -> tuple[float, float, str]:
+    url = GEOCODE_URL + "?" + urllib.parse.urlencode(
+        {"name": place, "count": 1, "language": "en", "format": "json"}
+    )
+    payload = json.loads(_http_get(url, headers={"Accept": "application/json"}))
+    results = payload.get("results") or []
+    if not results:
+        raise ResearchError(f"Could not find a place called '{place}'.")
+    hit = results[0]
+    label = ", ".join(str(hit[k]) for k in ("name", "admin1", "country") if hit.get(k))
+    return float(hit["latitude"]), float(hit["longitude"]), label
+
+
+def _weather_forecast(lat: float, lon: float) -> dict:
+    params = {
+        "latitude": lat,
+        "longitude": lon,
+        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
+        "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+        "timezone": "auto",
+        "forecast_days": 3,
+    }
+    url = FORECAST_URL + "?" + urllib.parse.urlencode(params)
+    return json.loads(_http_get(url, headers={"Accept": "application/json"}))
+
+
+def weather_report(place: str) -> tuple[str, str]:
+    """Return (human-readable forecast, source url) for a place name."""
+    lat, lon, label = _weather_geocode(place)
+    payload = _weather_forecast(lat, lon)
+    current = payload.get("current") or {}
+    daily = payload.get("daily") or {}
+    when = current.get("time") or ""
+    lines = [f"Weather for {label} ({lat:.2f}°N, {lon:.2f}°E)"]
+    if when:
+        lines.append(f"Observed {when} local time:")
+    temperature = current.get("temperature_2m")
+    feels = current.get("apparent_temperature")
+    code = _label_for_code(current.get("weather_code"))
+    humidity = current.get("relative_humidity_2m")
+    wind = current.get("wind_speed_10m")
+    precipitation = current.get("precipitation")
+    if temperature is not None:
+        detail = f"{temperature:g}°C"
+        if feels is not None:
+            detail += f" (feels {feels:g}°C)"
+        detail += f" — {code.lower()}"
+        if precipitation is not None:
+            detail += f", {precipitation:g} mm precipitation"
+        if humidity is not None:
+            detail += f", humidity {humidity:g}%"
+        if wind is not None:
+            detail += f", wind {wind:g} km/h"
+        lines.append("• Now: " + detail)
+    days = daily.get("time") or []
+    highs = daily.get("temperature_2m_max") or []
+    lows = daily.get("temperature_2m_min") or []
+    chance = daily.get("precipitation_probability_max") or []
+    if days:
+        lines.append("Next days:")
+        for index, day in enumerate(days[:3]):
+            parts = [f"• {day}: {highs[index]:g}°C / {lows[index]:g}°C" if index < len(highs) and index < len(lows) else f"• {day}"]
+            if index < len(chance) and chance[index] is not None:
+                parts.append(f"{chance[index]:g}% rain")
+            lines.append("  ".join(parts))
+    lines.append("Source: Open-Meteo (open-meteo.com) — free, no key required.")
+    return "\n".join(lines), "https://open-meteo.com/"
+
+
+def direct_answer(query: str) -> tuple[str, str] | None:
+    """Answer a weather question directly, or return None to fall through."""
+    if not is_weather_query(query):
+        return None
+    place = _extract_place(query)
+    if not place:
+        return (
+            "I can check a specific place — for example 'weather in Hyderabad'.",
+            "https://open-meteo.com/",
+        )
+    try:
+        return weather_report(place)
+    except ResearchError as exc:
+        return (f"Weather lookup failed: {exc}", "https://open-meteo.com/")
 
 
 # --------------------------------------------------------------- HTTP ------

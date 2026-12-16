@@ -117,6 +117,7 @@ test suite on every push and pull request.
 | "lock the screen" | Lock workstation |
 | "set a timer for 5 minutes" | In-memory countdown, announced when done |
 | "battery" / "disk" / "memory" / "cpu" | Single system query |
+| "weather in Hyderabad" / "will it rain" | Live forecast via Open-Meteo (keyless) |
 | "how is my laptop" / "system health" | Aggregated summary |
 | "search for ..." / `ask` | Web research via the research specialist |
 | "open the first result" | Opens the top search result in your browser |
@@ -169,13 +170,23 @@ The research specialist:
   caps response size and fetch time.
 - Supports follow-ups: after a search, "open the first result" opens the top
   link in your default browser.
+- Answers weather questions directly from **Open-Meteo** (geocoding plus
+  forecast, keyless) instead of routing them through a search engine — see
+  below.
+
+Weather questions bypass the backend table entirely: `what's the weather in
+Hyderabad` resolves the place through Open-Meteo's geocoder and reads its
+forecast endpoint, returning current conditions plus a three-day outlook. No
+key, no scraping, no search engine involved. A bare "what's the weather"
+without a place returns a short prompt asking for a city rather than guessing
+a location.
 
 Search backends, in precedence order:
 
 | Backend | Configuration | Notes |
 |---|---|---|
 | SearXNG | `JARVIS_SEARXNG_URL` | Self-hosted and privacy-friendly; JSON API required |
-| Brave Search | `JARVIS_BRAVE_API_KEY` | Simple hosted API |
+| Brave Search | `JARVIS_BRAVE_API_KEY` | Simple hosted API; metered, with a monthly credit |
 | DuckDuckGo HTML | none | Best-effort default; its HTML layout changes often and blocks some clients |
 | Force a backend | `JARVIS_SEARCH_BACKEND=searxng\|brave\|duckduckgo` | Overrides auto-selection |
 

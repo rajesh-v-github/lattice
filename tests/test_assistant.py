@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import unittest
+from unittest import mock
 
 from jarvis import research
 from jarvis.assistant import Orchestrator
@@ -45,6 +47,42 @@ class OrchestratorTests(unittest.TestCase):
         response = orchestrator.handle("https://example.com/page", speak_output=False)
         self.assertEqual(response.specialist, "research")
         self.assertIn("Example Page", response.text)
+
+    def test_weather_query_uses_keyless_provider(self) -> None:
+        class ExplodingSearcher:
+            def __call__(self, query, max_results=5):
+                raise AssertionError("weather questions must not reach the search engine")
+
+        geo = json.dumps(
+            {"results": [{"name": "Hyderabad", "latitude": 17.53, "longitude": 78.47}]}
+        )
+        forecast = json.dumps(
+            {
+                "current": {
+                    "time": "2026-12-15T15:00",
+                    "temperature_2m": 24.1,
+                    "weather_code": 61,
+                },
+                "daily": {
+                    "time": ["2026-12-15"],
+                    "temperature_2m_max": [27.0],
+                    "temperature_2m_min": [17.0],
+                },
+            }
+        )
+
+        def fake_http(url, headers=None, timeout=20):
+            return geo if "geocoding" in url else forecast
+
+        with mock.patch("jarvis.research._http_get", side_effect=fake_http):
+            orchestrator = Orchestrator(searcher=ExplodingSearcher(), fetcher=fake_fetch)
+            response = orchestrator.handle("what's the weather in Hyderabad", speak_output=False)
+
+        self.assertEqual(response.specialist, "research")
+        self.assertTrue(response.executed)
+        self.assertIn("Hyderabad", response.text)
+        self.assertIn("24.1", response.text)
+        self.assertTrue(response.sources[0].startswith("https://open-meteo.com"))
 
     def test_gaming_query_routes_to_gaming(self) -> None:
         orchestrator = Orchestrator(searcher=FakeSearcher(RESULTS), fetcher=fake_fetch)

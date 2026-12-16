@@ -100,3 +100,69 @@ class BackendParsingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WeatherTests(unittest.TestCase):
+    """Keyless Open-Meteo provider (no network: _http_get is patched)."""
+
+    GEO = {
+        "results": [
+            {"name": "Hyderabad", "admin1": "Telangana", "country": "India", "latitude": 17.53, "longitude": 78.47}
+        ]
+    }
+    FORECAST = {
+        "current": {
+            "time": "2026-12-15T15:00",
+            "temperature_2m": 24.1,
+            "apparent_temperature": 26.0,
+            "weather_code": 61,
+            "relative_humidity_2m": 68,
+            "wind_speed_10m": 12.0,
+            "precipitation": 1.2,
+        },
+        "daily": {
+            "time": ["2026-12-15", "2026-12-16"],
+            "temperature_2m_max": [27.0, 26.0],
+            "temperature_2m_min": [17.0, 16.0],
+            "precipitation_probability_max": [60, 20],
+        },
+    }
+
+    def _patch(self, forecast=None):
+        def fake(url, headers=None, timeout=20):
+            payload = self.GEO if "geocoding" in url else (forecast or self.FORECAST)
+            return json.dumps(payload)
+
+        return mock.patch("jarvis.research._http_get", side_effect=fake)
+
+    def test_detects_weather_questions(self) -> None:
+        self.assertTrue(research.is_weather_query("what's the weather"))
+        self.assertTrue(research.is_weather_query("will it rain in Hyderabad?"))
+        self.assertFalse(research.is_weather_query("what is dharma"))
+
+    def test_extracts_place(self) -> None:
+        self.assertEqual(research._extract_place("weather in Hyderabad tomorrow"), "hyderabad")
+        self.assertEqual(research._extract_place("will it rain in Hyderabad this weekend"), "hyderabad")
+        self.assertEqual(research._extract_place("what's the weather"), "")
+
+    def test_report_renders_conditions(self) -> None:
+        with self._patch():
+            text, url = research.weather_report("Hyderabad")
+        self.assertIn("Hyderabad", text)
+        self.assertIn("24.1", text)
+        self.assertIn("slight rain", text)
+        self.assertIn("27", text)
+        self.assertIn("60", text)
+        self.assertTrue(url.startswith("https://open-meteo.com"))
+
+    def test_missing_place_returns_guidance(self) -> None:
+        text, _ = research.direct_answer("what's the weather")
+        self.assertIn("specific place", text)
+
+    def test_unknown_place_reports_error(self) -> None:
+        with mock.patch("jarvis.research._http_get", return_value=json.dumps({"results": []})):
+            text, _ = research.direct_answer("weather in Xyzzy")
+        self.assertIn("Could not find", text)
+
+    def test_non_weather_falls_through(self) -> None:
+        self.assertIsNone(research.direct_answer("what is dharma"))

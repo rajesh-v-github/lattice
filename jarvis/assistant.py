@@ -145,6 +145,17 @@ class ResearchSpecialist:
     # ------------------------------------------------------------ internals --
 
     def research(self, question: str) -> research.ResearchAnswer:
+        direct = research.direct_answer(question)
+        if direct is not None:
+            text, url = direct
+            self.last_answer = text
+            return research.ResearchAnswer(
+                question,
+                [research.SearchResult("Open-Meteo forecast", url, text.splitlines()[0][:200])],
+                [],
+                text,
+                [url],
+            )
         results = list(self._searcher(question, max_results=5))
         self.last_results = results
         if not results:

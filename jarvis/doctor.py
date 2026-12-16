@@ -63,6 +63,7 @@ def _check_web_stack() -> None:
     else:
         print("[--] YouTube: no API key or channel configured (RSS fallback needs a channel ID)")
 
+    print("[OK] Weather: Open-Meteo (keyless, built-in)")
     print("[--] News monitor: Rockstar Newswire + Bandai Namco; override with JARVIS_NEWS_SOURCES")
 
     if os.environ.get("JARVIS_EMAIL_HOST"):
