@@ -202,7 +202,13 @@ class UIRequestHandler(BaseHTTPRequestHandler):
                 os.unlink(path)
             except OSError:
                 pass
-        return self._send_json(200, {"text": text, "elapsed_ms": round((time.perf_counter() - started) * 1000)})
+        cleaned = (text or "").strip()
+        if not cleaned:
+            return self._send_json(422, {"error": "no speech detected in the recording"})
+        return self._send_json(
+            200,
+            {"text": cleaned, "elapsed_ms": round((time.perf_counter() - started) * 1000)},
+        )
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         # Keep the console quiet; the audit log is the durable record.
