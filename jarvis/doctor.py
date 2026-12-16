@@ -82,10 +82,13 @@ def run() -> int:
     print(f"Python: {sys.version.split()[0]}   Platform: {platform.platform()}")
 
     required_ok = True
+    missing_optional = []
     for label, name, required in CHECKS:
         ok = _check(label, name, required)
         if required and not ok:
             required_ok = False
+        elif not ok:
+            missing_optional.append(label.split(" (")[0])
 
     _check_web_stack()
 
@@ -101,9 +104,14 @@ def run() -> int:
 
     print()
     if required_ok:
-        print("Core is ready. Optional pieces add voice input, spoken feedback,")
-        print("and planetary positions; install requirements-voice.txt or")
-        print("requirements-astrology.txt when ready.")
-    else:
-        print("Core needs attention — install with: pip install -r requirements.txt")
+        if missing_optional:
+            print(f"Core is ready. Optional pieces not yet installed: {', '.join(missing_optional)}.")
+            if any(k in missing_optional for k in ("pycaw", "pyttsx3", "faster-whisper", "openWakeWord", "sounddevice")):
+                print("  voice pipeline: pip install -r requirements-voice.txt")
+            if "ephem" in missing_optional:
+                print("  planetary positions: pip install -r requirements-astrology.txt")
+            if "ffprobe" in missing_optional:
+                print("  clip durations: install FFmpeg so ffprobe is on PATH (footage inventory still works without it)")
+        else:
+            print("Core is ready. Every optional piece is installed.")
     return 0 if required_ok else 1
