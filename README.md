@@ -44,7 +44,7 @@ type commands instead of speaking. Every invocation is appended to
 
 ## Publishing to GitHub
 
-The project is already a git repository with one initial commit. `.gitignore`
+The project is already a git repository (an initial implementation commit plus one for publishing tooling). `.gitignore`
 keeps local runtime state (`.jarvis/`), caches, and the optional wake-word
 model out of the history, so no credentials or personal data are tracked.
 
