@@ -2,6 +2,7 @@
 (() => {
   "use strict";
 
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   const $ = (sel) => document.querySelector(sel);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -164,7 +165,7 @@
       button.type = "button";
       button.addEventListener("click", () => {
         prompt.value = example;
-        prompt.focus();
+        prompt.focus({ preventScroll: true });
         autoGrow();
       });
       chips.appendChild(button);
@@ -398,7 +399,7 @@
     } finally {
       state.pending = false;
       sendButton.disabled = false;
-      prompt.focus();
+      prompt.focus({ preventScroll: true });
     }
   }
 
@@ -439,7 +440,7 @@
           const payload = await response.json();
           prompt.value = payload.text || "";
           autoGrow();
-          prompt.focus();
+          prompt.focus({ preventScroll: true });
           addSystemNote("Transcribed locally — review and send.");
         } catch (error) {
           addSystemNote(`Transcription failed: ${error.message}`);
@@ -524,7 +525,7 @@
     if (item.agent) {
       prompt.value = item.label;
       autoGrow();
-      prompt.focus();
+      prompt.focus({ preventScroll: true });
       return;
     }
     if (item.label === "Toggle theme") {
@@ -537,7 +538,7 @@
       state.lastSpecialist = null;
       return;
     }
-    prompt.focus();
+    prompt.focus({ preventScroll: true });
   }
 
   /* -------------------------------------------------------------- utilities */
@@ -609,7 +610,7 @@
     }
     if (event.key === "/" && document.activeElement !== prompt && paletteBackdrop.hidden) {
       event.preventDefault();
-      prompt.focus();
+      prompt.focus({ preventScroll: true });
     }
   });
 
@@ -638,12 +639,13 @@
 
   /* ------------------------------------------------------------------ boot */
   boot();
+  window.scrollTo(0, 0);
   (async function init() {
     try {
       const agents = await getJSON("/api/agents");
       renderAgents(agents);
       statusPill.innerHTML = '<span class="dot"></span>local · ready';
-      prompt.focus();
+      prompt.focus({ preventScroll: true });
     } catch {
       statusPill.textContent = "offline";
       addSystemNote("Could not load the agent roster. Is the console still running?");

@@ -14,22 +14,24 @@
 </div>
 
 <header class="topbar">
-  <div class="brand">
-    <span class="brand-mark" aria-hidden="true">J</span>
-    <div class="brand-text">
-      <h1>Jarvis</h1>
-      <p>local orchestrator console</p>
+  <div class="topbar-left">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">J</span>
+      <div class="brand-text">
+        <h1>Jarvis</h1>
+        <p>local orchestrator console</p>
+      </div>
     </div>
-  </div>
-  <div class="topbar-meta">
     <span class="pill" id="status-pill" role="status"><span class="dot"></span>connecting</span>
-    <span class="meta-item"><span class="meta-label">mode</span><span class="meta-value" id="meta-mode">local</span></span>
-    <span class="meta-item"><span class="meta-label">latency</span><span class="meta-value" id="meta-latency">—</span></span>
-    <button class="palette-trigger" id="palette-trigger" type="button" aria-haspopup="dialog">
-      <span aria-hidden="true">⌘</span> command palette
+  </div>
+  <div class="topbar-right">
+    <span class="meta-item" title="Execution mode"><span class="meta-label">mode</span><span class="meta-value" id="meta-mode">local</span></span>
+    <button class="palette-trigger" id="palette-trigger" type="button" aria-haspopup="dialog" title="Open command palette (Ctrl or Cmd + K)">
+      <span aria-hidden="true">⌘</span>
+      <span class="palette-label">command palette</span>
       <kbd>Ctrl K</kbd>
     </button>
-    <button class="icon-button" id="theme-toggle" type="button" aria-label="Toggle colour theme">
+    <button class="icon-button" id="theme-toggle" type="button" aria-label="Toggle colour theme" title="Toggle dark / light theme">
       <span aria-hidden="true" id="theme-icon">◐</span>
     </button>
   </div>
