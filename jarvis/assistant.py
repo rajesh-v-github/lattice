@@ -310,11 +310,22 @@ class Orchestrator:
                     speak(response.spoken or response.text, enabled=True)
                 return response
 
-        message = (
-            "I'm not sure how to do that yet. I can search the web — try "
-            "'search for the latest news on ...' — or control the system with "
-            "commands like 'volume up' or 'lock the screen'."
-        )
+        greeting = self._greeting(text)
+        if greeting is not None:
+            if speak_output:
+                speak(greeting, enabled=True)
+            self.audit.append(event="greeting", input=text)
+            return DelegatedResponse(
+                text=greeting,
+                ok=True,
+                executed=False,
+                specialist="jarvis",
+                intent="greeting",
+            )
+
+        message = self._fallback_message()
+        if speak_output:
+            speak(message, enabled=True)
         self.audit.append(event="unhandled", input=text)
         return DelegatedResponse(
             text=message,
@@ -322,4 +333,28 @@ class Orchestrator:
             executed=False,
             specialist="none",
             intent="unknown",
+        )
+
+    @staticmethod
+    def _greeting(text: str) -> str | None:
+        lowered = (text or "").strip().lower().rstrip("!.,")
+        greetings = {
+            "hello": "Hello — I'm Jarvis, running locally on this machine.",
+            "hi": "Hi. What would you like to do?",
+            "hey": "Hey — what can I help with?",
+            "good morning": "Good morning.",
+            "good afternoon": "Good afternoon.",
+            "good evening": "Good evening.",
+        }
+        return greetings.get(lowered)
+
+    @staticmethod
+    def _fallback_message() -> str:
+        return (
+            "I'm not sure how to do that yet. I can control the system (volume, "
+            "media, apps, timers), search the web, check live weather, read "
+            "planetary positions, look up consoles and games, list email "
+            "(read-only), summarise GitHub repositories (read-only), and "
+            "summarise health metrics from a local file. Try 'weather in "
+            "Hyderabad' or 'volume up'."
         )

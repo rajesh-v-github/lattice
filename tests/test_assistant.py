@@ -84,6 +84,20 @@ class OrchestratorTests(unittest.TestCase):
         self.assertIn("24.1", response.text)
         self.assertTrue(response.sources[0].startswith("https://open-meteo.com"))
 
+    def test_greeting_is_answered(self) -> None:
+        orchestrator = Orchestrator(searcher=FakeSearcher(RESULTS), fetcher=fake_fetch)
+        response = orchestrator.handle("hello", speak_output=False)
+        self.assertTrue(response.ok)
+        self.assertEqual(response.intent, "greeting")
+        self.assertIn("Jarvis", response.text)
+
+    def test_fallback_lists_capabilities(self) -> None:
+        orchestrator = Orchestrator(searcher=FakeSearcher(RESULTS), fetcher=fake_fetch)
+        response = orchestrator.handle("make me a sandwich", speak_output=False)
+        self.assertEqual(response.intent, "unknown")
+        self.assertIn("weather", response.text)
+        self.assertIn("GitHub", response.text)
+
     def test_gaming_query_routes_to_gaming(self) -> None:
         orchestrator = Orchestrator(searcher=FakeSearcher(RESULTS), fetcher=fake_fetch)
         response = orchestrator.handle("what platforms is Tekken 8 on", speak_output=False)
