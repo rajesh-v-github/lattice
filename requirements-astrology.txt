@@ -1,0 +1,2 @@
+# Optional: live planetary positions for the Jyotisha specialist
+ephem>=9.0

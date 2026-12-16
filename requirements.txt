@@ -1,0 +1,2 @@
+# Core runtime (small, no GPU required)
+psutil>=5.9
