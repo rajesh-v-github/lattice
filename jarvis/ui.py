@@ -23,6 +23,9 @@ from .config import Config
 WEB_DIR = Path(__file__).parent / "web"
 MAX_BODY_BYTES = 4096
 ALLOWED_HOSTS = {"localhost", "127.0.0.1", "::1", "[::1]"}
+# The Arena preview proxy forwards requests under a per-sandbox hostname; the
+# console must accept that Host header when explicitly exposed in the sandbox.
+ALLOWED_HOST_SUFFIX = ".e2b.app"
 DEFAULT_PORT = 8765
 
 
@@ -67,7 +70,8 @@ class UIRequestHandler(BaseHTTPRequestHandler):
 
     def _host_allowed(self) -> bool:
         host = self.headers.get("Host", "")
-        return host.split(":")[0].lower() in ALLOWED_HOSTS
+        base = host.split(":")[0].lower()
+        return base in ALLOWED_HOSTS or base.endswith(ALLOWED_HOST_SUFFIX)
 
     def _route(self) -> None:
         if not self._host_allowed():

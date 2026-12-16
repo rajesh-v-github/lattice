@@ -57,7 +57,7 @@
       card.dataset.key = agent.key;
       card.style.setProperty("--accent", agent.accent);
       card.innerHTML = `
-        <span class="agent-glyph" aria-hidden="true">${escape(agent.glyph)}</span>
+        <span class="agent-glyph" aria-hidden="true"><span class="glyph-mark">${escape(agent.glyph)}</span></span>
         <span class="agent-body">
           <span class="agent-name">${escape(agent.name)}</span>
           <span class="agent-role">${escape(agent.role)}</span>
@@ -70,7 +70,7 @@
     const weather = agents.find((agent) => agent.key === "weather");
     if (weather) {
       weatherCard.innerHTML = `
-        <span class="agent-glyph" aria-hidden="true">${escape(weather.glyph)}</span>
+        <span class="agent-glyph" aria-hidden="true"><span class="glyph-mark">${escape(weather.glyph)}</span></span>
         <div class="agent-body">
           <span class="agent-name">${escape(weather.name)}</span>
           <span class="agent-role">${escape(weather.role)} · ${escape(weather.subtitle || "")}</span>

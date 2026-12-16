@@ -109,7 +109,7 @@ button, textarea { font: inherit; color: inherit; }
   font-size: 12px;
   color: var(--muted);
 }
-.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); animation: dot-breathe 3.4s ease-in-out infinite; }
 
 .icon-button {
   width: 38px;
@@ -225,6 +225,7 @@ button, textarea { font: inherit; color: inherit; }
 .empty-state { margin: auto; max-width: 560px; text-align: center; padding: 30px 0; }
 .empty-glyph {
   display: inline-grid;
+  animation: idle-float 9s ease-in-out infinite;
   place-items: center;
   width: 58px;
   height: 58px;
@@ -378,6 +379,52 @@ button, textarea { font: inherit; color: inherit; }
 .trace-empty { color: var(--faint); font-size: 12px; line-height: 1.6; }
 
 @keyframes slide-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ------------------------------------------------------- agent idling motion */
+/* Each glyph drifts on a slow loop so the roster feels alive without
+   competing for attention; hover and selection speed it up. */
+
+.agent-glyph, .weather-card .agent-glyph { transform-origin: 50% 50%; }
+.glyph-mark { display: block; line-height: 1; }
+
+@keyframes idle-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes idle-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes idle-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes idle-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes idle-sweep { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+@keyframes idle-drift { 0%, 100% { transform: translate(0, 0); opacity: 0.92; } 50% { transform: translate(2px, -3px); opacity: 1; } }
+@keyframes idle-flicker { 0%, 100% { opacity: 0.9; } 50% { opacity: 1; } }
+
+.agent-card[data-key="system"] .agent-glyph { animation: idle-sway 7s ease-in-out infinite; }
+.agent-card[data-key="jyotisha"] .glyph-mark { animation: idle-spin 22s linear infinite; }
+.agent-card[data-key="mythology"] .agent-glyph { animation: idle-float 6.5s ease-in-out infinite; }
+.agent-card[data-key="gaming"] .agent-glyph { animation: idle-flicker 3.6s ease-in-out infinite; }
+.agent-card[data-key="email"] .agent-glyph { animation: idle-drift 8s ease-in-out infinite; }
+.agent-card[data-key="github"] .agent-glyph { animation: idle-sway 9s ease-in-out infinite; }
+.agent-card[data-key="health"] .agent-glyph { animation: idle-beat 2.8s ease-in-out infinite; }
+.agent-card[data-key="research"] .agent-glyph { animation: idle-sweep 8s ease-in-out infinite; }
+.weather-card .agent-glyph { animation: idle-drift 10s ease-in-out infinite; }
+
+.agent-card:hover .agent-glyph,
+.agent-card.is-active .agent-glyph { animation-duration: 2.4s; }
+.agent-card.is-active .agent-glyph { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 45%, transparent)); }
+
+.status-dot.ready { animation: dot-breathe 3.4s ease-in-out infinite; }
+@keyframes dot-breathe { 0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 14%, transparent); } 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--good) 6%, transparent); } }
+
+.brand-mark { animation: mark-glow 9s ease-in-out infinite; }
+@keyframes mark-glow { 0%, 100% { box-shadow: 0 8px 22px rgba(56, 189, 248, 0.24); } 50% { box-shadow: 0 8px 30px rgba(99, 102, 241, 0.42); } }
+
+.msg { animation: msg-in 0.32s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes msg-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
 
 /* ------------------------------------------------------------- responsive */
 @media (max-width: 1180px) {

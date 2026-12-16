@@ -106,6 +106,10 @@ Layout:
   happens.
 - **Quick chips** — per-agent example prompts; clicking one fills the box
   rather than firing it, so nothing destructive runs by accident.
+- **Agent motion** — each glyph idles on a slow, domain-appropriate loop
+  (drift for email, a slow beat for health, a turn for Jyotisha) that speeds
+  up on hover or selection. Only transforms and opacity animate, so there is
+  no layout shift; `prefers-reduced-motion` disables all of it.
 
 The page is a single self-contained HTML file with inline CSS and JavaScript —
 no CDN, no build step, no external fonts, so it works fully offline. A light

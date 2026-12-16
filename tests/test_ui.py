@@ -105,6 +105,10 @@ class SafetyTests(ServerTestCase):
         status, _, _ = request(self.port, "/", headers={"Host": "evil.example"})
         self.assertEqual(status, 403)
 
+    def test_accepts_preview_host(self) -> None:
+        status, _, _ = request(self.port, "/api/agents", headers={"Host": "8765-abc123.e2b.app"})
+        self.assertEqual(status, 200)
+
     def test_rejects_path_traversal(self) -> None:
         status, _, _ = request(self.port, "/../jarvis/config.py")
         self.assertEqual(status, 404)
