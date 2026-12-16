@@ -177,7 +177,8 @@ when `ephem` is installed, computes live astronomical positions:
   and Telugu names throughout.
 - **Live positions** — geocentric ecliptic longitude for the Sun, Moon, and the
   five visible planets, plus retrograde flags, the Moon's nakshatra, and an
-  approximate tithi. Install the optional dependency with
+  approximate tithi (`requirements-astrology.txt`; wheels exist for current
+  Python versions, including 3.13). Install the optional dependency with
   `pip install -r requirements-astrology.txt`.
 - **Personal questions** — share your birth date (and time, for Moon sign) and
   it computes your rashi; share a date for a Life Path Number.

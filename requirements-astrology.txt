@@ -1,2 +1,3 @@
 # Optional: live planetary positions for the Jyotisha specialist
-ephem>=9.0
+# (ephem 4.x ships wheels for current Python versions, including 3.13)
+ephem>=4.2
