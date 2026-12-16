@@ -12,7 +12,9 @@ specialists and delegates to the first one that can handle the request:
 5. email specialist — read-only inbox listing and draft generation.
 6. GitHub specialist — read-only repository health and activity.
 7. health specialist — local metric summaries and general wellness context.
-8. research specialist — web search, page fetching, summarization.
+8. job-seeker specialist — searches public job boards, career pages and ATS
+   feeds for openings matching a role, location or resume.
+9. research specialist — web search, page fetching, summarization.
 
 Future specialists (email, GitHub, messaging) slot into the same registry
 without changing the routing logic. Anything unrecognized gets a clear
@@ -37,6 +39,7 @@ from .gaming import GamingSpecialist
 from .email import EmailSpecialist
 from .github import GitHubSpecialist
 from .health import HealthSpecialist
+from .jobs import JobSeekerSpecialist
 from .tts import speak
 
 RESEARCH_PATTERNS = (
@@ -282,6 +285,7 @@ class Orchestrator:
             EmailSpecialist(self.config),
             GitHubSpecialist(self.config),
             HealthSpecialist(self.config),
+            JobSeekerSpecialist(self.config, searcher=searcher, fetcher=fetcher),
             ResearchSpecialist(self.config, searcher=searcher, fetcher=fetcher),
         ]
 

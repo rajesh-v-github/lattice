@@ -6,8 +6,9 @@ hang on: **speech in → intent → policy check → OS action → spoken confir
 with an audit trail of every command. On top of that core sits an
 orchestrator — the "boss" layer that routes free-text requests to specialist
 agents: a web-research agent, a Jyotisha (astrology) specialist, a mythology
-specialist, a gaming specialist, an email specialist, a GitHub specialist,
-and a local health-data specialist.
+specialist, a gaming specialist, an email specialist, a GitHub specialist, a
+local health-data specialist, and a job-seeker specialist that searches public
+boards for your next role.
 
 ```
 ┌─────────────┐   ┌──────────────┐   ┌───────────────┐   ┌─────────────┐
@@ -178,6 +179,7 @@ test suite on every push and pull request.
 | "weather in Hyderabad" / "will it rain" | Live forecast via Open-Meteo (keyless) |
 | "how is my laptop" / "system health" | Aggregated summary |
 | "search for ..." / `ask` | Web research via the research specialist |
+| "find python jobs in Hyderabad" / "any remote openings" | Job search via the job-seeker specialist |
 | "open the first result" | Opens the top search result in your browser |
 | "where are the navagrahas" | Live planetary positions (needs `ephem`) |
 | "my rashi" / "my moon sign" | Sign computation from birth date/time |
@@ -209,9 +211,16 @@ specialists and delegates to the first one that can handle the request:
 
 1. **System specialist** — deterministic commands (volume, media, apps, timers,
    queries). Fast path; no model call.
-2. **Research specialist** — web search, page reading, summarization.
+2. **Job-seeker specialist** — searches public job boards, company career
+   pages and ATS feeds for openings matching a role, location or resume.
+3. **Research specialist** — web search, page reading, summarization.
 
-Anything neither can handle gets a clear fallback instead of being guessed at.
+Anything none can handle gets a clear fallback instead of being guessed at.
+The job-seeker specialist reuses the research layer's search backend, so it
+needs no extra key: `JARVIS_SEARXNG_URL` or `JARVIS_BRAVE_API_KEY` improves
+results, and LinkedIn listings appear only when a search engine indexes them
+(LinkedIn limits automated access).
+
 Future email, GitHub, and messaging specialists slot into the same registry;
 the routing logic does not change when they arrive. Each delegation is written
 to the audit log (`event: "delegated"`) so you can see which agent handled what.

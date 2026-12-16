@@ -84,6 +84,20 @@ AGENTS = [
         "config": None,
     },
     {
+        "key": "jobs",
+        "name": "Job Seeker",
+        "glyph": "◈",
+        "accent": "#f59e0b",
+        "role": "Job search & matching",
+        "blurb": "Searches public job boards, company career pages and ATS feeds for your role, location and experience; returns openings with links.",
+        "examples": [
+            "find senior python jobs in Hyderabad",
+            "remote machine learning engineer openings",
+            "entry level data analyst jobs in Bangalore",
+        ],
+        "config": None,
+    },
+    {
         "key": "research",
         "name": "Research",
         "glyph": "⌕",
