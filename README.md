@@ -65,9 +65,10 @@ git remote add origin git@github.com:<your-name>/jarvis-local.git
 git push -u origin main
 ```
 
-The initial commit was authored with a placeholder identity; set your own
-before committing further changes (`git config user.name "Your Name"`,
-`git config user.email you@example.com`). A GitHub Actions workflow runs the
+All commits are authored by `rajesh-v-github` (GitHub noreply address), so
+they attach to your account. Future commits use whatever identity is
+configured locally — set it once with `git config user.name "Your Name"` and
+`git config user.email you@example.com` if it differs. A GitHub Actions workflow runs the
 test suite on every push and pull request.
 
 ## Command surface
