@@ -42,9 +42,45 @@ Without arguments, `python -m jarvis` opens an interactive REPL so you can
 type commands instead of speaking. Every invocation is appended to
 `%USERPROFILE%\.jarvis\audit.jsonl`.
 
+## Configuration
+
+All runtime settings come from the **operating-system environment**, not from a
+file inside the project. This keeps secrets out of the repository and makes the
+same configuration available to scheduled tasks and background runs, which do
+not inherit a shell's exports.
+
+On Windows, set them persistently via *System Properties → Environment
+Variables*, or from a terminal:
+
+```powershell
+setx JARVIS_GITHUB_TOKEN "ghp_..."
+setx JARVIS_EMAIL_HOST   "imap.gmail.com"
+```
+
+New terminals pick the values up; a restart of the process is required for
+changes to take effect. `.env` files are **not** read — a file in the project
+root has no effect unless its variables are exported into the environment
+first. (`.env` remains listed in `.gitignore` purely as a safety net so a
+stray file can never be committed.)
+
+| Variable | Used by | Purpose |
+|---|---|---|
+| `JARVIS_GITHUB_TOKEN` | GitHub specialist, `doctor` | Read-only repository queries |
+| `JARVIS_EMAIL_HOST`, `JARVIS_EMAIL_USER`, `JARVIS_EMAIL_PASSWORD` | Email specialist | IMAP listing and draft generation (never sends) |
+| `JARVIS_YOUTUBE_API_KEY`, `JARVIS_YOUTUBE_CHANNEL_ID` | Gaming specialist, `doctor` | Channel data; RSS fallback without the key |
+| `JARVIS_SEARXNG_URL` | Research specialist | Self-hosted search backend |
+| `JARVIS_BRAVE_API_KEY` | Research specialist | Brave Search API (JSON, no scraping) |
+| `JARVIS_SEARCH_BACKEND` | Research specialist | Force a specific backend |
+| `JARVIS_LLM_BASE_URL`, `JARVIS_LLM_API_KEY`, `JARVIS_LLM_MODEL` | Research specialist | Optional summarization via an OpenAI-compatible endpoint |
+| `JARVIS_NEWS_SOURCES` | News monitor | Comma-separated source URLs overriding defaults |
+| `JARVIS_HOME` | Everything | Relocates `~/.jarvis` (audit log, news state) |
+
+`python -m jarvis doctor` reports which of these are configured, so you can
+confirm the wiring without opening a Python shell.
+
 ## Publishing to GitHub
 
-The project is already a git repository (an initial implementation commit plus one for publishing tooling). `.gitignore`
+The project is already a git repository with a small, linear history. `.gitignore`
 keeps local runtime state (`.jarvis/`), caches, and the optional wake-word
 model out of the history, so no credentials or personal data are tracked.
 
@@ -66,9 +102,8 @@ git push -u origin main
 ```
 
 All commits are authored by `rajesh-v-github` (GitHub noreply address), so
-they attach to your account. Future commits use whatever identity is
-configured locally — set it once with `git config user.name "Your Name"` and
-`git config user.email you@example.com` if it differs. A GitHub Actions workflow runs the
+they attach to your account; the same identity is configured locally, so new
+commits inherit it unless you change it. A GitHub Actions workflow runs the
 test suite on every push and pull request.
 
 ## Command surface
