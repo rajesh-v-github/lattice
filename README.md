@@ -42,6 +42,34 @@ Without arguments, `python -m jarvis` opens an interactive REPL so you can
 type commands instead of speaking. Every invocation is appended to
 `%USERPROFILE%\.jarvis\audit.jsonl`.
 
+## Publishing to GitHub
+
+The project is already a git repository with one initial commit. `.gitignore`
+keeps local runtime state (`.jarvis/`), caches, and the optional wake-word
+model out of the history, so no credentials or personal data are tracked.
+
+To create a repository and push in one step, from a machine with the GitHub
+CLI installed:
+
+```bash
+cd jarvis-local
+./publish.sh            # public
+./publish.sh private    # private
+```
+
+Without `gh`, create an empty repository in the GitHub web UI (leave “Add a
+README” unchecked), then:
+
+```bash
+git remote add origin git@github.com:<your-name>/jarvis-local.git
+git push -u origin main
+```
+
+The initial commit was authored with a placeholder identity; set your own
+before committing further changes (`git config user.name "Your Name"`,
+`git config user.email you@example.com`). A GitHub Actions workflow runs the
+test suite on every push and pull request.
+
 ## Command surface
 
 | You say | Action |
