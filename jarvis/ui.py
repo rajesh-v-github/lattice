@@ -190,7 +190,13 @@ class UIRequestHandler(BaseHTTPRequestHandler):
         except RuntimeError as exc:
             return self._send_json(503, {"error": str(exc)})
         except Exception as exc:  # pragma: no cover - defensive
-            return self._send_json(500, {"error": f"transcription failed: {exc}"})
+            detail = f"transcription failed: {exc}"
+            if "ffmpeg" in detail.lower():
+                detail += (
+                    " (the recorder produces WebM; install ffmpeg so faster-whisper can decode it, "
+                    "or record to WAV)"
+                )
+            return self._send_json(500, {"error": detail})
         finally:
             try:
                 os.unlink(path)
