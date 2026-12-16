@@ -78,6 +78,44 @@ stray file can never be committed.)
 `python -m jarvis doctor` reports which of these are configured, so you can
 confirm the wiring without opening a Python shell.
 
+## Local console
+
+A small desktop-style web UI ships with the project; it drives the same
+orchestrator as the CLI, so behaviour is identical — only the presentation
+differs.
+
+```powershell
+.\.venv\Scripts\python.exe -m jarvis ui
+```
+
+The console binds to `127.0.0.1:8765` by default and opens a browser at
+`http://127.0.0.1:8765/`. Use `--port` to change the port, `--host` to bind
+elsewhere (not recommended), or `--no-browser` to suppress the window. Ctrl+C
+stops it.
+
+Layout:
+
+- **Agent roster** — every specialist with its glyph, role, and a status dot:
+  green for ready, amber where the agent needs configuration (email, GitHub,
+  ephem).
+- **Conversation** — a command box and threaded messages; each reply is tagged
+  with the specialist that handled it, its intent, and elapsed time. Weather
+  replies show the Open-Meteo source.
+- **Routing trace** — the live delegation log, newest first, colour-coded by
+  specialist, so a request's path through the orchestrator is visible as it
+  happens.
+- **Quick chips** — per-agent example prompts; clicking one fills the box
+  rather than firing it, so nothing destructive runs by accident.
+
+The page is a single self-contained HTML file with inline CSS and JavaScript —
+no CDN, no build step, no external fonts, so it works fully offline. A light
+theme toggle is available in the header.
+
+Security posture: the server binds loopback only, rejects requests whose `Host`
+header isn't `localhost`/`127.0.0.1`, caps request bodies, and refuses to serve
+paths outside the UI directory. It is a local view over the same process, not
+a network service.
+
 ## Publishing to GitHub
 
 The project is already a git repository with a small, linear history. `.gitignore`

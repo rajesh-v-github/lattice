@@ -9,6 +9,7 @@ Usage:
     python -m jarvis ask "latest news on ..."   # explicit research query
     python -m jarvis news            # publisher update digest (--watch to poll)
     python -m jarvis health --file metrics.csv --out report.pdf
+    python -m jarvis ui --port 8765
 """
 
 from __future__ import annotations
@@ -208,13 +209,19 @@ def _health(args: argparse.Namespace) -> int:
     return 0
 
 
+def _ui(args: argparse.Namespace) -> int:
+    from .ui import serve
+
+    return serve(port=args.port, host=args.host, open_browser=not args.no_browser)
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
     parser = argparse.ArgumentParser(
         prog="jarvis",
         description="Local-first voice assistant core (milestone 1).",
-        epilog="Subcommands: doctor (environment check), listen (wake-word loop), news (publisher digest), health (metric report).",
+        epilog="Subcommands: doctor (environment check), listen (wake-word loop), news (publisher digest), health (metric report), ui (local web console).",
     )
     parser.add_argument("text", nargs="*", help="One-shot command, e.g. \"volume down\"")
     parser.add_argument("--no-speak", action="store_true", help="Disable spoken feedback")
@@ -230,12 +237,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--file", dest="file", default=None, help="Health data file for the health command")
     parser.add_argument("--out", default=None, help="PDF output path for the health command")
     parser.add_argument("--days", type=int, default=None, help="Limit the health report to the last N days")
+    parser.add_argument("--port", type=int, default=8765, help="Port for the ui command (default 8765)")
+    parser.add_argument("--host", default="127.0.0.1", help="Bind address for the ui command (default 127.0.0.1)")
+    parser.add_argument("--no-browser", action="store_true", help="Do not open a browser for the ui command")
 
     # Subcommands are detected before argparse, but only when the token stands
     # alone (or is followed solely by flags), so "listen to music" stays a
     # free-text command.
     command = None
-    if argv and argv[0] in {"doctor", "listen", "ask", "news", "health"}:
+    if argv and argv[0] in {"doctor", "listen", "ask", "news", "health", "ui"}:
         # A subcommand must be followed by flags only, so "listen to music" or
         # "health check my sleep" stay free-text commands.
         if len(argv) == 1 or argv[1].startswith("-"):
@@ -249,6 +259,8 @@ def main(argv: list[str] | None = None) -> int:
         return _listen(args)
     if command == "health":
         return _health(args)
+    if command == "ui":
+        return _ui(args)
 
     agent = Orchestrator(Config())
     if command == "news":
