@@ -143,6 +143,24 @@ class StaticAndApiTests(ServerTestCase):
                 self.assertIn("ffmpeg", payload["error"])
                 self.assertIn("install ffmpeg", payload["error"])
 
+    def test_transcribe_rejects_silent_recording(self) -> None:
+        from unittest import mock
+
+        with mock.patch("jarvis.ui.stt_module.transcribe", return_value="   "):
+            request_ = urllib.request.Request(
+                f"http://127.0.0.1:{self.port}/api/transcribe",
+                data=b"silence",
+                method="POST",
+                headers={"Content-Type": "audio/webm"},
+            )
+            try:
+                urllib.request.urlopen(request_, timeout=10)
+                self.fail("expected an error status")
+            except urllib.error.HTTPError as exc:
+                payload = json.loads(exc.read())
+                self.assertEqual(exc.code, 422)
+                self.assertIn("no speech", payload["error"])
+
     def test_transcribe_rejects_empty_body(self) -> None:
         request_ = urllib.request.Request(
             f"http://127.0.0.1:{self.port}/api/transcribe",

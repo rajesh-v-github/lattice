@@ -429,7 +429,11 @@
       state.mediaRecorder.onstop = async () => {
         stream.getTracks().forEach((track) => track.stop());
         const blob = new Blob(chunks, { type: state.mediaRecorder.mimeType || "audio/webm" });
-        if (!blob.size) { setListening(false); return; }
+        if (!blob.size) {
+          setListening(false);
+          addSystemNote("Nothing was recorded — hold the button while speaking.");
+          return;
+        }
         try {
           const response = await fetch("/api/transcribe", {
             method: "POST",
@@ -441,7 +445,9 @@
             throw new Error(detail ? `${response.status} — ${detail.slice(0, 180)}` : `${response.status}`);
           }
           const payload = await response.json();
-          prompt.value = payload.text || "";
+          const transcript = (payload.text || "").trim();
+          if (!transcript) throw new Error("the model returned no text");
+          prompt.value = transcript;
           autoGrow();
           prompt.focus({ preventScroll: true });
           addSystemNote("Transcribed locally — review and send.");
